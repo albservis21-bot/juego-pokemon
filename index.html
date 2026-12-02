@@ -289,7 +289,7 @@
             }
         }
 
-        // Creo una función para sacar 6 pokemons aleatorios y los meto en una array para repartirlos
+        // función para sacar 6 pokemons aleatorios y los meto en una array para repartirlos
         function sacar_seis() {
             let lista = []
             while (lista.length < 6) {
@@ -317,7 +317,7 @@
                     caja.className = "pokemon muerto"
                 }
 
-                caja.innerHTML = "<img src='" + pokemon.foto + "'>" + "<p> Ataque: " + pokemon.ataque + "</p>" + "<p>Tipo: " + pokemon.tipo + "</p>"
+                caja.innerHTML = "<img src='" + pokemon.foto + "'>" + "<p>" + pokemon.nombre + "</p>" + "<p> Ataque: " + pokemon.ataque + "</p>" + "<p>Tipo: " + pokemon.tipo + "</p>"
                     
                 let imagen = caja.querySelector("img")
                 imagen.addEventListener("click", function() {
