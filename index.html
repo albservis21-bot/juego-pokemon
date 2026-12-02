@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego Pokemons</title>
+    
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background-image: url("images/fondo.png");
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+        }
+
+        /* LOGIN */
+
+        #zona_login {
+            display: flex;
+            justify-content: center;
+            padding-top: 10px;
+        }
+
+        .login {
+            background-color: #fff;
+            border: #ffd54f;
+            border-radius: 10px;
+            padding: 2rem;
+            width: 22rem;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            text-align: center;
+        }
+
+        .login h1, .login h2 {
+            color: black;
+            margin: 0;
+        }
+
+        .login input, .login button {
+            padding: 8px;
+            font-size: 1rem;
+        }
+
+        /* JUEGO */
+
+        h1 {
+            color:antiquewhite;
+            padding: 5px 10px;
+        }
+    
+        h2{
+            color:aliceblue;
+        }
+
+        h3 {
+            color:black;
+        }
+
+        .barra {
+            width: 100%;
+            height: 20px;
+            background-color: #ddd;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .barra1 , .barra2 {
+            width: 100%;
+            height: 100%;
+            background-color: rgb(1, 128, 255);
+            border-radius: 10px;
+            transition: width 0.4s;
+        }
+
+        .principal {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            justify-items: center;
+            width: 100%;
+            border: 3px solid #ffff;
+            padding: 2rem 2rem;
+        }
+
+        .pantalla1, .pantalla2, .pantalla_ataque {
+            display: flex;
+            gap: 20px;
+            flex-direction: column; 
+            justify-content: center;
+            flex-wrap: wrap;
+            align-items: center;
+            border: 4px solid #ffd54f;
+            padding: 1rem 0.5rem;
+            width: 24rem;             
+            height: 24rem;
+        }
+
+        .pokemons_jug1, .pokemons_jug2 {
+            background-color: #fff;
+            padding: 1rem;
+            text-align: center;
+            width: 100%; 
+        }
+
+        .pokemons_jug2 {
+            grid-column: 3;
+        }
+
+        #jugador1, #jugador2 {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-top: 30px;
+        }
+
+        .foto_pantalla {
+            width: 12rem;             
+            height: 12rem;
+        }
+
+        .pokemon img{
+            width: 100%;               
+            max-width: 10em;
+            height: auto; 
+            cursor: pointer;
+        }
+
+        #jugador1 > h3, #jugador2 > h3 {
+            width: 100%;             
+        }
+        
+        .pokemon {
+            flex: 1;
+            min-width: 0;              
+        }
+
+        #turno_texto, #mensaje_ataque {
+            color: aliceblue;
+            margin: 0;
+            text-align: center;
+        }
+
+        .muerto {
+            filter: brightness(0) blur(2px);
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .muerto p {
+            text-decoration: line-through;
+        }
+
+    </style>
+</head>
+
+<body>
+    <!--LOGIN--> 
+
+    <div id="zona_login">
+        <div class="login">
+            <h1>Combate Pokemon</h1>
+            <h2>Iniciar Sesión</h2>
+            email: <input type="text" id="email">
+            clave: <input type="password" id="clave">
+            <button onclick="log()">Login</button>
+        </div>
+    </div>
+
+    <!--JUEGO--> 
+
+    <div id="zona_juego" style="display: none;">
+        <h1>Combate Pokemon</h1>
+        <section class="principal">
+            <div class="pantalla1">
+                <h2>Jugador 1:</h2>
+                <img id="foto_pantalla1" class="foto_pantalla">
+                <div class="barra"><div id="vida1" class="barra1"></div></div>
+            </div>
+
+            <div class="pantalla_ataque">
+                <h2>Ataque</h2>
+                <h3 id="turno_texto"></h3>
+                <p id="mensaje_ataque"></p>
+                <button id="boton_atacar" disabled>ATACAR</button>
+            </div>
+
+            <div class="pantalla2">
+                <h2>Jugador 2:</h2>
+                <img id="foto_pantalla2" class="foto_pantalla">
+                <div class="barra"><div id="vida2" class="barra2"></div></div>
+            </div>
+
+            <div id="jugador1" class="pokemons_jug1">
+                <h3>Pokemons disponibles:</h3>
+            </div>
+
+            <div id="jugador2" class="pokemons_jug2">
+                <h3>Pokemons disponibles:</h3>
+            </div>
+        </section>
+    </div>
+
+    <script>
+
+        let poke_array = []
+        let equipo1 = []
+        let equipo2 = []
+        let elegido1 = null
+        let elegido2 = null
+        let turno = 1
+        let terminado = false
+
+        async function log() {
+            const email = document.getElementById("email").value
+            const clave = document.getElementById("clave").value
+
+            const url = 'https://nhmytnkkfntkdegansxv.supabase.co/auth/v1/token?grant_type=password'
+            const options = {
+            method: 'POST',
+            headers: {
+                apikey: 'sb_publishable_qDwYz4AS0pZV28fEn3gq4A_Y27wFWlh',
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                email: email,
+                password: clave
+            })
+            }
+
+            try {
+                const res = await fetch(url,options)
+                const data = await res.json()
+
+                if(res.status === 200) {
+                    sessionStorage.setItem("token", data.access_token)
+                    mostrar_juego()
+                }
+                else {
+                    alert("Error en el login")
+                }
+            } catch (error) {
+                console.error(error)
+            }
+        }
+
+        function mostrar_juego() {
+            document.getElementById("zona_login").style.display = "none"
+            document.getElementById("zona_juego").style.display = "block"
+            cargar_pokemons()
+        }
+
+        
+        async function cargar_pokemons() {
+            const url = "https://nhmytnkkfntkdegansxv.supabase.co/rest/v1/pokemons?select=*"
+            const options = {
+                method: "GET",
+                headers: {
+                    apikey: "sb_publishable_qDwYz4AS0pZV28fEn3gq4A_Y27wFWlh",
+                    Authorization: "Bearer " + sessionStorage.getItem("token")
+                }
+            }
+
+            const res = await fetch(url, options)
+            const data = await res.json()
+
+            if (res.status === 200) {
+                poke_array = data
+
+                let seis = sacar_seis()
+                equipo1 = [seis[0], seis[1], seis[2]]
+                equipo2 = [seis[3], seis[4], seis[5]]
+
+                mostrar_pokemons(equipo1, 1)
+                mostrar_pokemons(equipo2, 2)
+                actualizar_estado()
+            }
+            else {
+                alert("No se han podido cargar los pokemons")
+            }
+        }
+
+
+        function sacar_seis() {
+            let lista = []
+            while (lista.length < 6) {
+                let posicion = Math.floor(Math.random()* poke_array.length)
+                let pokemon = poke_array[posicion]
+                if (lista.includes(pokemon) == false) {
+                    pokemon.vida = 100
+                    lista.push(pokemon)
+                }
+            }
+            return lista
+        }
+
+        function mostrar_pokemons(lista,numero) {
+            let contenedor = document.getElementById("jugador" + numero)
+
+            contenedor.innerHTML = "<h3>Pokemons disponibles:</h3>"
+
+            for (let i = 0; i < lista.length; i++) {
+                let pokemon = lista[i]
+                let caja = document.createElement("div")
+                caja.className = "pokemon"
+
+                if (pokemon.vida == 0) {
+                    caja.className = "pokemon muerto"
+                }
+
+                caja.innerHTML = "<img src='"+pokemon.foto+"'>" + "<p> Ataque: "+pokemon.ataque+"</p>" + "<p>Tipo: "+pokemon.tipo+"</p>"
+                    
+                let imagen = caja.querySelector("img")
+                imagen.onclick = function() {
+                    elegir_pokemon(numero,pokemon)
+                }
+                contenedor.appendChild(caja)
+            }
+        }
+
+        function todos_muertos(equipo) {
+            for (let i = 0; i < equipo.length; i++) {
+                if (equipo[i].vida > 0) {
+                    return false
+                }
+            }
+            return true
+        }
+
+        function elegir_pokemon(numero,pokemon) {
+            if (terminado == true) {
+                return
+            }
+
+            if (numero == 1) {
+                if (elegido1 != null && elegido1.vida > 0) {
+                    return
+                }
+                elegido1 = pokemon
+            } else {
+                if (elegido2 != null && elegido2.vida > 0) {
+                    return
+                }
+                elegido2 = pokemon
+            }
+
+            let foto = document.getElementById("foto_pantalla" + numero)
+            foto.src = pokemon.foto
+            foto.className = "foto_pantalla"
+            document.getElementById("vida" + numero).style.width = pokemon.vida + "%"
+
+            actualizar_estado()
+        }
+
+        function actualizar_estado() {
+            let boton = document.getElementById("boton_atacar")
+            let texto = document.getElementById("turno_texto")
+
+            if (elegido1 == null || elegido1.vida == 0) {
+                boton.disabled = true
+                texto.textContent = "El jugador 1 tiene que elegir un pokemon"
+            } else if (elegido2 == null || elegido2.vida == 0) {
+                boton.disabled = true
+                texto.textContent = "El jugador 2 tiene que elegir un pokemon"
+            } else {
+                boton.disabled = false
+                texto.textContent = "Turno del jugador " + turno
+            }
+        }
+
+        document.getElementById("boton_atacar").onclick = function() {
+            if (terminado == true) {
+                location.reload()
+                return
+            }
+
+            let rival
+            let atacante
+            let defensor
+            let equipo_rival
+
+            if (turno == 1) {
+                rival = 2
+                atacante = elegido1
+                defensor = elegido2
+                equipo_rival = equipo2
+            } else {
+                rival = 1
+                atacante = elegido2
+                defensor = elegido1
+                equipo_rival = equipo1
+            }
+
+            let azar = Math.random()
+            let daño = 0
+            let mensaje = ""
+
+            if (azar < 0.10) {
+                mensaje = atacante.nombre + " ha fallado el ataque"
+            } else {
+                let fuerza = 1
+                let tipo_ataque = "un ataque normal"
+
+                if (azar < 0.25) {
+                    fuerza = 3
+                    tipo_ataque = "ataque fuerte"                   
+                } else if (azar < 0.45) {
+                    fuerza = 2
+                    tipo_ataque = "buen ataque"
+                }
+
+                daño = (atacante.ataque + Math.floor(Math.random() * 10)) * fuerza
+                mensaje = atacante.nombre + " hace " + tipo_ataque + " y le hace " + daño + " de daño a " + defensor.nombre
+            }
+
+            defensor.vida = defensor.vida - daño
+            if (defensor.vida < 0) {
+                defensor.vida = 0
+            }
+            document.getElementById("vida" + rival).style.width = defensor.vida + "%"
+
+            if (defensor.vida == 0) {
+                mensaje = mensaje + ". ¡" + defensor.nombre + " ha caído!"
+                document.getElementById("foto_pantalla" + rival).className = "foto_pantalla muerto"
+
+                mostrar_pokemons(equipo1, 1)
+                mostrar_pokemons(equipo2, 2)
+
+                if (todos_muertos(equipo_rival) == true) {
+                    terminado = true
+                    document.getElementById("mensaje_ataque").textContent = mensaje
+                    document.getElementById("turno_texto").textContent = "¡Gana el jugador " + turno + "!"
+                    document.getElementById("boton_atacar").textContent = "NUEVA PARTIDA"
+                    return
+                }   
+            }
+
+            document.getElementById("mensaje_ataque").textContent = mensaje
+
+            turno = rival
+            actualizar_estado()
+        }
+
+        // Para abrir la página si ya había token pues muestro directamente el juego
+        if (sessionStorage.getItem("token") != null) {
+            mostrar_juego()
+        }
+        
+    </script>
+</body>
+</html>
