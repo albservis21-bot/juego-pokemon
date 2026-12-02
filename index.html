@@ -191,7 +191,7 @@
                 <h2>Ataque</h2>
                 <h3 id="turno_texto"></h3>
                 <p id="mensaje_ataque"></p>
-                <button id="boton_atacar" disabled>ATACAR</button>
+                <button id="boton_atacar" onclick="atacar()" disabled>ATACAR</button>
             </div>
 
             <div class="pantalla2">
@@ -317,12 +317,12 @@
                     caja.className = "pokemon muerto"
                 }
 
-                caja.innerHTML = "<img src='"+pokemon.foto+"'>" + "<p> Ataque: "+pokemon.ataque+"</p>" + "<p>Tipo: "+pokemon.tipo+"</p>"
+                caja.innerHTML = "<img src='" + pokemon.foto + "'>" + "<p> Ataque: " + pokemon.ataque + "</p>" + "<p>Tipo: " + pokemon.tipo + "</p>"
                     
                 let imagen = caja.querySelector("img")
-                imagen.onclick = function() {
+                imagen.addEventListener("click", function() {
                     elegir_pokemon(numero,pokemon)
-                }
+                })
                 contenedor.appendChild(caja)
             }
         }
@@ -377,7 +377,7 @@
             }
         }
 
-        document.getElementById("boton_atacar").onclick = function() {
+        function atacar() {
             if (terminado == true) {
                 location.reload()
                 return
